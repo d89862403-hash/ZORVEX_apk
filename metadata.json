@@ -1,0 +1,6 @@
+{
+  "name": "ZORVEX",
+  "description": "ZORVEX — Personal AI Voice Assistant with native Android Kotlin architecture and Google Gemini integration.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

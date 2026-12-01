@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#070a12">
+<title>ZORVEX — Personal AI Assistant</title>
+<style>
+:root{--bg:#070a12;--panel:#101522;--panel2:#141c2d;--cyan:#48e5f2;--blue:#657dff;--purple:#a56bff;--muted:#8792a8;--line:#202b40;--white:#f3f7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 5%,#17213b 0,#090d18 38%,#05070d 100%);color:var(--white);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.app{max-width:480px;margin:auto;min-height:100vh;padding:22px 18px 108px;position:relative}
+header{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 24px}.brand{font-size:23px;font-weight:800;letter-spacing:4px}.brand span{color:var(--cyan)}.status{font-size:11px;color:var(--cyan);border:1px solid #24515c;background:#0c2029;padding:7px 10px;border-radius:30px}
+.status.connecting{color:#82aaff;border-color:#4f79ff;background:#0f1a36}.status.listening{color:#7ef9ff;border-color:#48e5f2}.status.thinking{color:#c5a8ff;border-color:#8462ff;background:#17122d}.status.speaking{color:#62e5ad;border-color:#2f8b67;background:#0d241e}.status.interrupted{color:#f6c86e;border-color:#a87b2b;background:#281e0e}.status.error{color:#ff8794;border-color:#7d333d;background:#281217}
+.page{display:none}.page.active{display:block}.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}h1{font-size:26px;margin:5px 0 4px}p.sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+.orb-wrap{display:grid;place-items:center;padding:20px 0 10px}.orb{--orb-energy:0;width:190px;height:190px;border-radius:50%;position:relative;cursor:pointer;background:radial-gradient(circle at 36% 32%,#d2c9ff 0,#9b7cff 8%,#5649c8 26%,#172a70 48%,#081321 68%);box-shadow:0 0 25px #6558ff88,0 0 65px #3b70ff55,inset 0 0 30px #8beaff66;animation:float 4s ease-in-out infinite;transition:transform .16s ease,box-shadow .2s ease}.orb:before,.orb:after{content:"";position:absolute;inset:-12px;border:1px solid #6c8dff88;border-radius:50%;transform:rotateX(67deg) rotateZ(-25deg)}.orb:after{inset:-22px;transform:rotateX(70deg) rotateZ(35deg);border-color:#42e9f277}
+.orb.connecting{animation:orbConnect 1.1s linear infinite;background:radial-gradient(circle at 36% 32%,#dbe9ff 0,#657dff 12%,#294ec8 34%,#10245e 58%,#071022 76%);box-shadow:0 0 34px #657dffaa,0 0 75px #3b70ff77}
+.orb.listening{animation:orbListen 1.25s ease-in-out infinite;box-shadow:0 0 calc(32px + var(--orb-energy)*28px) #48e5f2bb,0 0 calc(72px + var(--orb-energy)*45px) #657dff88,inset 0 0 36px #9bf6ff99}
+.orb.thinking{animation:orbThink 1.35s linear infinite;box-shadow:0 0 38px #a56bffbb,0 0 84px #657dff77}
+.orb.speaking{animation:none;transform:scale(calc(1 + var(--orb-energy)*0.14));box-shadow:0 0 calc(38px + var(--orb-energy)*42px) #48e5f2cc,0 0 calc(84px + var(--orb-energy)*56px) #62e5ad88}
+.orb.interrupted{animation:none;transform:scale(0.95);box-shadow:0 0 34px #f6c86eaa}
+.orb.error{animation:orbError 1.8s ease-in-out infinite;background:radial-gradient(circle at 36% 32%,#ffd4d8 0,#ff5d6d 12%,#a82034 34%,#4c101b 58%,#19070b 76%);box-shadow:0 0 34px #ff5d6daa,0 0 76px #ff334d66}
+@keyframes float{50%{transform:translateY(-8px);filter:hue-rotate(12deg)}}@keyframes orbConnect{100%{transform:rotate(360deg)}}@keyframes orbListen{0%,100%{transform:scale(calc(1 + var(--orb-energy)*0.08))}50%{transform:scale(calc(1.05 + var(--orb-energy)*0.08))}}@keyframes orbThink{100%{transform:rotate(360deg)}}@keyframes orbError{50%{transform:scale(1.03)}}
+.standby{text-align:center;color:var(--cyan);font-weight:700;letter-spacing:3px;font-size:12px;margin:10px 0 5px}.hint{text-align:center;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:22px 0}.quick{background:linear-gradient(145deg,#151e31,#0d1320);border:1px solid var(--line);border-radius:16px;padding:14px 5px;text-align:center;color:var(--white);font-size:11px;cursor:pointer}.quick .ico{display:block;font-size:21px;margin-bottom:7px;color:var(--cyan)}
+.card{background:linear-gradient(145deg,#121a2a,#0c111d);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}.card-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:12px}.muted{color:var(--muted);font-size:12px}.activity-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:13px}.done{color:#62e5ad;font-size:11px}.mic{display:block;margin:22px auto 0;width:68px;height:68px;border:1px solid #5deafa;border-radius:50%;background:linear-gradient(145deg,#1a5064,#18265a);color:white;font-size:26px;box-shadow:0 0 28px #40dff455;cursor:pointer}
+.section-title{font-size:11px;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;margin:23px 2px 8px}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0}.item strong{font-size:13px;display:block}.item small{display:block;color:var(--muted);font-size:11px;margin-top:4px;line-height:1.35}
+.pill{font-size:10px;color:var(--cyan);background:#102a35;border:1px solid #1c4d5a;padding:4px 8px;border-radius:20px;white-space:nowrap;display:inline-block}
+.pill.ok{color:#62e5ad;border-color:#2f8b67;background:#0d241e}
+.pill.warn{color:#f6c86e;border-color:#a87b2b;background:#281e0e}
+.pill.bad{color:#ff8794;border-color:#7d333d;background:#281217}
+.pill.na{color:#9ca8bd;border-color:#2d394e;background:#121927}
+button{font:inherit}.action{border:1px solid #28505d;background:#102430;color:var(--cyan);border-radius:12px;padding:8px 12px;font-size:12px;cursor:pointer;white-space:nowrap}.action:disabled{opacity:.5;cursor:not-allowed}.danger{color:#ff8794;border-color:#60313b;background:#28151d}.toggle{appearance:none;width:39px;height:22px;border-radius:20px;background:#354054;position:relative;cursor:pointer;flex-shrink:0}.toggle:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:white;transition:.2s}.toggle:checked{background:#1595a7}.toggle:checked:before{left:20px}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);display:grid;grid-template-columns:repeat(4,1fr);background:#090e19ee;border-top:1px solid #263148;padding:10px 8px calc(10px + env(safe-area-inset-bottom));backdrop-filter:blur(16px);z-index:5}.nav{border:0;background:none;color:#78849b;font-size:10px;padding:5px;cursor:pointer}.nav b{display:block;font-size:19px;margin-bottom:4px;font-weight:500}.nav.active{color:var(--cyan)}
+.modal{display:none;position:fixed;inset:0;background:#000a;z-index:10;align-items:center;justify-content:center;padding:20px}.modal.show{display:flex}.modalbox{width:min(410px,100%);max-height:88vh;overflow-y:auto;background:#111a2a;border:1px solid #315064;border-radius:20px;padding:20px}.modalbox input,.modalbox textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#080e19;color:white;margin:10px 0;font:inherit}.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#142c39;border:1px solid #2a6975;color:#dffcff;padding:10px 16px;border-radius:30px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:30;max-width:90vw;text-align:center}.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand">ZORVEX<span>.</span></div><div class="status" id="topstatus">● SYSTEM STANDBY</div></header>
+
+<main>
+<section class="page active" id="home">
+<div class="eyebrow">Personal AI assistant</div><h1 id="greeting">Good evening.</h1><p class="sub">Your assistant is ready when you are.</p>
+<div class="orb-wrap"><div class="orb" id="orb" onclick="toggleVoiceSession()" ondblclick="openTextPromptModal()"></div></div>
+<div class="standby" id="state">STANDBY</div><div class="hint" id="hint">Tap the orb once to start Gemini Live</div>
+<div id="endlivewrap" style="display:none;justify-content:center;margin-top:12px"><button class="action danger" onclick="endLive()">End Conversation</button></div>
+<div id="replycard" class="card" style="display:none"><div class="card-head"><span id="replysource">LIVE</span><button class="action" onclick="hideReply()">Dismiss</button></div><div id="replytext" style="font-size:13px;line-height:1.5"></div></div>
+<div class="grid">
+<button class="quick" onclick="openTextPromptModal()"><span class="ico">✧</span>Open Gemini</button>
+<button class="quick" onclick="toggleTorch()"><span class="ico">☼</span>Torch</button>
+<button class="quick" onclick="readBattery()"><span class="ico">▰</span>Battery</button>
+<button class="quick" onclick="readTime()"><span class="ico">◷</span>Time</button>
+</div>
+<div class="card"><div class="card-head">Recent activity <button class="action" onclick="showPage('activity')">See all</button></div><div id="recent" class="muted">Your recent completed actions will appear here.</div></div>
+<button class="mic" id="micbtn" aria-label="Talk to ZORVEX" onclick="toggleVoiceSession()">🎙</button>
+</section>
+
+<section class="page" id="automations">
+<div class="eyebrow">Make things happen</div><h1>Automations</h1><p class="sub">Commands, routines and smart actions.</p>
+<div class="section-title">Routines</div><div class="card" id="routinescard">
+<div class="item"><div><strong>☀ Good morning</strong><small>Start your day with a routine</small></div><button class="action" onclick="runGoodMorning()">Run</button></div>
+<div class="item"><div><strong>＋ Create a routine</strong><small>Build a sequence of actions</small></div><button class="action" onclick="openRoutineModal()">Create</button></div>
+</div>
+<div class="section-title">On this phone · Local commands</div><div class="card">
+<div class="item" onclick="handleLocalOrGemini('Volume kam karo')"><div><strong>Volume & sound</strong><small>Change volume, mute or unmute</small></div><span class="pill">LOCAL</span></div>
+<div class="item" onclick="handleLocalOrGemini('Music play karo')"><div><strong>Music controls</strong><small>Play, pause and resume music</small></div><span class="pill">LOCAL</span></div>
+<div class="item" onclick="toggleTorch()"><div><strong>Flashlight</strong><small>Turn phone flashlight on or off</small></div><span class="pill">LOCAL</span></div>
+<div class="item" onclick="handleLocalOrGemini('YouTube kholo')"><div><strong>Open apps</strong><small>Open YouTube, Camera and other apps</small></div><span class="pill">LOCAL</span></div>
+<div class="item" onclick="readBattery()"><div><strong>Time, date & battery</strong><small>Ask for phone information</small></div><span class="pill">LOCAL</span></div>
+<div class="item" onclick="handleLocalOrGemini('5 minute ka timer lagao')"><div><strong>Timers & alarms</strong><small>Create timers and alarms</small></div><span class="pill">LOCAL</span></div>
+<div class="item" onclick="endLive()"><div><strong>Stop / cancel</strong><small>Stop the current action</small></div><span class="pill">LOCAL</span></div>
+</div>
+<div class="section-title">Tasks with your OK</div><div class="card">
+<div class="item" onclick="openApproval('WHATSAPP')"><div><strong>WhatsApp messages</strong><small>Prepare a message; you approve sending</small></div><span class="pill">APPROVAL</span></div>
+<div class="item" onclick="openApproval('TICKET')"><div><strong>Movie tickets</strong><small>Choose options; you approve payment</small></div><span class="pill">APPROVAL</span></div>
+<div class="item" onclick="openApproval('CALL')"><div><strong>Phone calls</strong><small>Open the dialer; you place the call</small></div><span class="pill">APPROVAL</span></div>
+</div>
+<div class="section-title">With Gemini · Internet required</div><div class="card">
+<div class="item" onclick="openTextPromptModal('songs')"><div><strong>♫ Songs</strong><small>Ask for music recommendations or playback</small></div><span class="pill" id="pill_songs">GEMINI</span></div>
+<div class="item" onclick="openTextPromptModal('screen')"><div><strong>▣ Your screen</strong><small>Ask questions about what is on screen</small></div><span class="pill" id="pill_screen">GEMINI</span></div>
+<div class="item" onclick="openTextPromptModal('assistant')"><div><strong>✧ Questions</strong><small>Ask general questions</small></div><span class="pill" id="pill_questions">GEMINI</span></div>
+<div class="item" onclick="openTextPromptModal('reminder')"><div><strong>◷ Reminders</strong><small>Create reminders with your voice</small></div><span class="pill" id="pill_reminders">GEMINI</span></div>
+</div>
+</section>
+
+<section class="page" id="activity">
+<div class="eyebrow">Your assistant history</div><h1>Activity</h1><p class="sub">What was done, not what was said.</p>
+<div class="card"><div class="card-head">Completed actions <button class="action danger" onclick="clearActivity()">Clear</button></div><div id="history" class="muted">No completed actions yet.</div></div>
+<p class="muted">Activity records completed actions without storing unnecessary private conversations.</p>
+</section>
+
+<section class="page" id="settings">
+<div class="eyebrow">Personalize your assistant</div><h1>Settings</h1><p class="sub">Every toggle reflects real Android service & permission status.</p>
+
+<div class="section-title">AI Provider / Gemini API Key</div><div class="card">
+<div class="item"><div><strong>Google Gemini (BYOK) <span class="pill" id="keybadge">REQUIRED</span></strong><small id="keylabel">Enter your personal Gemini API key</small></div><button class="action" id="keymanagebtn" onclick="openKeySetupModal(false)">Manage</button></div>
+<div class="item" id="keyactionsrow" style="display:none;flex-wrap:wrap"><div><strong>Key actions</strong><small>Validate, replace, or remove your key</small></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="action" onclick="validateSavedKey()">Validate Key</button><button class="action" onclick="openKeySetupModal(true)">Change Key</button><button class="action danger" onclick="removeSavedKey()">Remove Key</button></div></div>
+<div class="item"><div><strong>Secure Gemini Backend</strong><small id="backendlabel">Configured via encrypted backend URL</small></div><button class="action" onclick="openBackendModal()">Configure</button></div>
+<div class="item"><div><strong>Default assistant <span class="pill na" id="assistantpill">CHECKING</span></strong><small id="assistantdesc">Choose your phone's default assistant</small></div><button class="action" onclick="openAssistantRoleSettings()">Select</button></div>
+</div>
+
+<div class="section-title">Conversation</div><div class="card">
+<div class="item"><div><strong>Talk over ZORVEX</strong><small id="talkoverdesc">Allow barge-in interruption while ZORVEX speaks</small></div><input class="toggle" id="talkover" type="checkbox" checked onchange="toggleTalkOver(this.checked)"></div>
+<div class="item"><div><strong>Wave to interrupt <span class="pill na" id="wavepill">CHECKING</span></strong><small id="wavedesc">Hardware proximity sensor</small></div><input class="toggle" id="waveint" type="checkbox" onchange="toggleWave(this.checked)"></div>
+</div>
+
+<div class="section-title">Floating orb</div><div class="card">
+<div class="item"><div><strong>Use ZORVEX over any app <span class="pill na" id="orbservicepill">STOPPED</span></strong><small>Tap to talk · Double tap to type · Drag to move</small></div><input class="toggle" id="floatorb" type="checkbox" onchange="toggleFloatingOrb(this.checked)"></div>
+</div>
+
+<div class="section-title">Notifications</div><div class="card">
+<div class="item"><div><strong>What did I miss? <span class="pill na" id="notiflistenerpill">CHECKING</span></strong><small id="notiflistenerdesc">Notification Access listener</small></div><input class="toggle" id="missednotif" type="checkbox" onchange="toggleMissedNotif(this.checked)"></div>
+<div class="item"><div><strong>Notification summary</strong><small>Read active notification previews via listener</small></div><button class="action" onclick="checkNotificationSummary()">Summary</button></div>
+</div>
+
+<div class="section-title">Wake word</div><div class="card">
+<div class="item"><div><strong>Foreground Wake Word <span class="pill na" id="wakepill">STOPPED</span></strong><small id="wakedesc">Listen for "Hey ZORVEX" with foreground mic indicator while screen is on. Screen-off 3P hotword is blocked by Android OS.</small></div><input class="toggle" id="wakeword" type="checkbox" onchange="toggleWakeWord(this.checked)"></div>
+</div>
+
+<div class="section-title">Local commands & Speech</div><div class="card">
+<div class="item"><div><strong>Handle simple commands on this phone</strong><small>Route torch, battery, volume, apps & timers locally</small></div><input class="toggle" id="localcmd" type="checkbox" checked onchange="toggleLocalCommands(this.checked)"></div>
+<div class="item"><div><strong>Use the phone's speech service <span class="pill na" id="speechpill">CHECKING</span></strong><small id="speechdesc">Switch mic tap to Android SpeechRecognizer</small></div><input class="toggle" id="speechsvc" type="checkbox" onchange="togglePhoneSpeech(this.checked)"></div>
+</div>
+
+<div class="section-title">Learning</div><div class="card">
+<div class="item"><div><strong>Learn from how I use ZORVEX</strong><small>Save language & routine habits in Keystore storage</small></div><input class="toggle" id="learnchk" type="checkbox" onchange="toggleLearning(this.checked)"></div>
+<div class="item"><div><strong>What it knows <span class="pill na" id="learncountpill">0 NOTES</span></strong><small>Review saved preferences passed to Gemini</small></div><button class="action" onclick="showLearned()">View</button></div>
+<div class="item"><div><strong>Forget learned preferences</strong><small>Clear saved learning notes</small></div><button class="action danger" onclick="forgetLearned()">Forget</button></div>
+</div>
+
+<div class="section-title">Background & Live Permissions</div><div class="card">
+<div class="item"><div><strong>Background running <span class="pill na" id="bgpill">STOPPED</span></strong><small id="bgdesc">ZorvexForegroundService persistent assistant service</small></div><input class="toggle" id="bgtoggle" type="checkbox" onchange="toggleBackgroundRunning(this.checked)"></div>
+<div class="item"><div><strong>Battery optimization</strong><small id="batterydesc">Check Android unrestricted background status</small></div><button class="action" onclick="bridge && bridge.openBackgroundSettings()">Settings</button></div>
+<div class="item"><div><strong>Permission Dashboard</strong><small>Granted, Not Granted, and Not Applicable hardware/OS states</small></div><div style="display:flex;gap:6px"><button class="action" onclick="refreshAndroidStatus(true)">Refresh</button><button class="action" onclick="bridge && bridge.openAppPermissions()">App Info</button></div></div>
+<div id="permdashboard"></div>
+</div>
+
+<div class="section-title">Privacy & about</div><div class="card">
+<div class="item"><div><strong>What leaves the phone</strong><small>Review data and privacy information</small></div><button class="action" onclick="toast('Requests use ONLY your own Keystore-protected Gemini API key; local commands stay on device')">View</button></div>
+<div class="item"><div><strong>What ZORVEX remembers</strong><small>Review stored notes</small></div><button class="action" onclick="showLearned()">View</button></div>
+<div class="item"><div><strong>ZORVEX version</strong><small>0.1.0</small></div><span class="pill">ABOUT</span></div>
+</div>
+</section>
+</main>
+</div>
+
+<nav class="bottom">
+<button class="nav active" data-page="home" onclick="showPage('home')"><b>⌂</b>Home</button>
+<button class="nav" data-page="automations" onclick="showPage('automations')"><b>✧</b>Automations</button>
+<button class="nav" data-page="activity" onclick="showPage('activity')"><b>☷</b>Activity</button>
+<button class="nav" data-page="settings" onclick="showPage('settings')"><b>⚙</b>Settings</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="setupmodal" style="z-index:25;background:radial-gradient(ellipse at 50% 10%,#17213b 0,#070a12 68%)"><div class="modalbox">
+<div class="eyebrow">AI Provider · Bring Your Own Key</div>
+<h3 style="margin:4px 0 6px">Gemini API Setup</h3>
+<p class="muted" style="line-height:1.45">Enter your own personal Google Gemini API key. ZORVEX stores it in <strong>Android Keystore (AES-256-GCM)</strong> and never uses any developer quota.</p>
+<div id="savedkeybox" class="card" style="display:none;padding:12px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div><strong style="font-size:13px">Saved Key</strong><small class="muted" id="savedkeymask" style="display:block"></small></div><span class="pill" id="savedkeypill">ACTIVE</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+<button class="action" id="btnvalidateexisting" onclick="validateSavedKey()">Validate Key</button>
+<button class="action" onclick="switchKeyEditMode(true)">Change Key</button>
+<button class="action danger" onclick="removeSavedKey()">Remove Key</button>
+</div>
+</div>
+<div id="keyeditbox">
+<div style="position:relative">
+<input id="apikeyinput" type="password" autocomplete="off" placeholder="Paste your Gemini API key (AIza...)" style="padding-right:64px">
+<button class="action" type="button" onclick="toggleShowKey()" id="showkeybtn" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);padding:6px 9px;font-size:11px">Show</button>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button class="action" id="btnvalidateinput" onclick="validateTypedKey(false)">Validate Key</button>
+<button class="action" id="btnsaveinput" style="border-color:#48e5f2;background:#143544" onclick="validateTypedKey(true)">Save Key</button>
+<button class="action" id="btncanceledit" style="display:none" onclick="switchKeyEditMode(false)">Cancel</button>
+</div>
+</div>
+<div id="keyfeedback" class="card" style="display:none;padding:10px 12px;font-size:12px;line-height:1.4"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px">
+<button class="action" id="btnskipsetup" onclick="skipSetupLocalOnly()">Use Local Controls Only</button>
+<button class="action" id="btnclosesetup" style="display:none" onclick="closeModal('setupmodal')">Close</button>
+</div>
+</div></div>
+
+<div class="modal" id="promptmodal"><div class="modalbox"><h3 id="prompttitle">Ask ZORVEX</h3><p class="muted">English, Hindi, or Hinglish supported.</p><input id="promptinput" placeholder="Ask or give a command…"><div style="display:flex;gap:8px;justify-content:flex-end"><button class="action" onclick="closeModal('promptmodal')">Cancel</button><button class="action" onclick="submitPrompt()">Send</button></div></div></div>
+<div class="modal" id="backendmodal"><div class="modalbox"><h3>Secure Gemini Backend URL</h3><p class="muted">ZORVEX routes your own key over HTTPS to your backend proxy.</p><input id="backendinput" placeholder="https://your-zorvex-backend.run.app"><div style="display:flex;gap:8px;justify-content:flex-end"><button class="action" onclick="closeModal('backendmodal')">Cancel</button><button class="action" onclick="saveBackendUrl()">Save</button></div></div></div>
+<div class="modal" id="approvalmodal"><div class="modalbox"><h3 id="aptitle">Confirm Action</h3><p class="muted" id="apsummary"></p><input id="apfield1" placeholder="Recipient or number"><textarea id="apfield2" rows="2" placeholder="Message or details"></textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button class="action danger" onclick="closeModal('approvalmodal')">Cancel</button><button class="action" onclick="confirmApproval()">Approve</button></div></div></div>
+<div class="modal" id="routinemodal"><div class="modalbox"><h3>Create Routine</h3><input id="rname" placeholder="Routine name"><input id="rtrig" placeholder="Voice trigger"><div style="display:flex;gap:8px;justify-content:flex-end"><button class="action" onclick="closeModal('routinemodal')">Cancel</button><button class="action" onclick="saveRoutine()">Save</button></div></div></div>
+<div class="modal" id="learnedmodal"><div class="modalbox"><h3 id="learnedmodaltitle">What ZORVEX Knows</h3><div id="learnedmodalbody" class="muted" style="line-height:1.5;margin:10px 0"></div><div style="display:flex;justify-content:flex-end"><button class="action" onclick="closeModal('learnedmodal')">Close</button></div></div></div>
+
+<script>
+const bridge=window.ZorvexAndroid||null;
+let torchOn=false,promptMode='assistant',approvalType='WHATSAPP',pendingReq=0,liveActive=false,speechListening=false;
+let keyState={configured:false,validated:false,maskedKey:'',storage:'Android Keystore (AES-256-GCM)'};
+let fullStatus=null;
+const pendingValidations={};
+const hr=new Date().getHours();
+document.getElementById('greeting').textContent=hr<12?'Good morning.':hr<17?'Good afternoon.':'Good evening.';
+
+function escHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+if(bridge){
+  document.getElementById('backendlabel').textContent=bridge.getBackendUrl()||'Set backend URL';
+  refreshKeyStatus(true);
+  refreshAndroidStatus(false);
+}
+
+function setPill(id,text,tone){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.textContent=text;
+  el.className='pill '+(tone||'');
+}
+
+function applyFullStatus(st){
+  if(!st)return;
+  fullStatus=st;
+
+  // Default assistant
+  setPill('assistantpill',st.defaultAssistantActive?'ACTIVE':'NOT SET',st.defaultAssistantActive?'ok':'warn');
+  document.getElementById('assistantdesc').textContent=st.defaultAssistantActive
+    ?'ZORVEX is selected as your Android Digital Assistant'
+    :'Tap Select to choose ZORVEX in Android Default Assistant settings';
+
+  // Talk over ZORVEX
+  document.getElementById('talkover').checked=Boolean(st.talkOverEnabled);
+
+  // Wave to interrupt
+  const waveEl=document.getElementById('waveint');
+  waveEl.disabled=!st.waveInterruptAvailable;
+  waveEl.checked=Boolean(st.waveInterruptEnabled&&st.waveInterruptAvailable);
+  setPill('wavepill',!st.waveInterruptAvailable?'UNAVAILABLE':st.waveInterruptEnabled?'ACTIVE':'OFF',!st.waveInterruptAvailable?'na':st.waveInterruptEnabled?'ok':'warn');
+  document.getElementById('wavedesc').textContent=st.waveInterruptAvailable
+    ?('Proximity sensor: '+(st.waveSensorName||'TYPE_PROXIMITY'))
+    :'No proximity sensor hardware available on this device';
+
+  // Floating orb
+  document.getElementById('floatorb').checked=Boolean(st.floatingOrbRunning);
+  setPill('orbservicepill',st.floatingOrbRunning?'RUNNING':st.overlayPermitted?'STOPPED':'NO OVERLAY PERM',st.floatingOrbRunning?'ok':st.overlayPermitted?'na':'bad');
+
+  // Notification listener
+  document.getElementById('missednotif').checked=Boolean(st.notificationListenerPermitted&&st.notificationListenerConnected);
+  if(!st.notificationListenerPermitted){
+    setPill('notiflistenerpill','NOT GRANTED','bad');
+    document.getElementById('notiflistenerdesc').textContent='Notification Access permission not granted';
+  }else if(st.notificationListenerConnected){
+    setPill('notiflistenerpill','CONNECTED','ok');
+    document.getElementById('notiflistenerdesc').textContent='Notification Listener bound and active';
+  }else{
+    setPill('notiflistenerpill','REBINDING','warn');
+    document.getElementById('notiflistenerdesc').textContent='Permission granted; waiting for Android listener bind';
+  }
+
+  // Wake word
+  document.getElementById('wakeword').checked=Boolean(st.wakeWordEnabled);
+  setPill('wakepill',st.wakeWordActive?'ACTIVE · MIC':'STOPPED',st.wakeWordActive?'ok':'na');
+
+  // Local commands & phone speech
+  document.getElementById('localcmd').checked=Boolean(st.localCommandsEnabled);
+  const spEl=document.getElementById('speechsvc');
+  spEl.disabled=!st.phoneSpeechAvailable;
+  spEl.checked=Boolean(st.phoneSpeechEnabled);
+  setPill('speechpill',!st.phoneSpeechAvailable?'UNAVAILABLE':st.phoneSpeechEnabled?'ACTIVE':'OFF',!st.phoneSpeechAvailable?'na':st.phoneSpeechEnabled?'ok':'warn');
+  document.getElementById('speechdesc').textContent=st.phoneSpeechAvailable
+    ?(st.phoneSpeechEnabled?'Mic uses Android SpeechRecognizer service':'Mic uses Gemini Live bidirectional PCM audio')
+    :'Android RecognitionService not installed on this device';
+  speechListening=Boolean(st.phoneSpeechListening);
+  updateVoiceHint();
+
+  // Learning
+  document.getElementById('learnchk').checked=Boolean(st.learningEnabled);
+  const noteCount=Array.isArray(st.learnedNotes)?st.learnedNotes.length:0;
+  setPill('learncountpill',noteCount+' NOTES',noteCount>0?'ok':'na');
+
+  // Background service
+  document.getElementById('bgtoggle').checked=Boolean(st.backgroundRunning);
+  setPill('bgpill',st.backgroundRunning?'RUNNING':'STOPPED',st.backgroundRunning?'ok':'na');
+  document.getElementById('bgdesc').textContent=st.backgroundRunning
+    ?('ZorvexForegroundService active · '+(st.backgroundStatusText||'Running'))
+    :'ZorvexForegroundService is currently stopped';
+
+  // Battery & Permission Dashboard
+  const perms=st.permissions||{};
+  document.getElementById('batterydesc').textContent=
+    perms.batteryOptimization==='GRANTED'?'Unrestricted battery optimization enabled':
+    perms.batteryOptimization==='NOT_APPLICABLE'?'Not applicable on this Android version':
+    'Battery optimization active (may restrict background wake)';
+
+  renderPermissionDashboard(perms.items||[]);
+}
+
+function renderPermissionDashboard(items){
+  const host=document.getElementById('permdashboard');
+  if(!host)return;
+  if(!items||items.length===0){
+    host.innerHTML='<div class="muted" style="padding:8px 0">Connect Android APK to inspect live permissions.</div>';
+    return;
+  }
+  host.innerHTML=items.map(it=>{
+    const st=it.status||'NOT_GRANTED';
+    const cls=st==='GRANTED'?'ok':st==='NOT_APPLICABLE'?'na':'bad';
+    const label=st==='GRANTED'?'GRANTED':st==='NOT_APPLICABLE'?'NOT APPLICABLE':'NOT GRANTED';
+    const canAction=(st==='NOT_GRANTED')&&(it.source==='runtime'||it.source==='settings');
+    const btnText=it.source==='settings'?'Settings':'Request';
+    return `<div class="item">
+      <div style="min-width:0">
+        <strong>${escHtml(it.label)} <span class="pill ${cls}">${label}</span></strong>
+        <small>${escHtml(it.detail)}</small>
+      </div>
+      ${canAction?`<button class="action" onclick="requestAndroidPerm('${escHtml(it.key)}')">${btnText}</button>`:''}
+    </div>`;
+  }).join('');
+}
+
+function refreshAndroidStatus(showToastMsg){
+  if(!bridge||!bridge.getFullStatusJson)return;
+  try{
+    const parsed=JSON.parse(bridge.getFullStatusJson());
+    applyFullStatus(parsed);
+    if(showToastMsg)toast('Permission & service status refreshed');
+  }catch(_){}
+}
+
+function requestAndroidPerm(key){
+  if(!bridge||!bridge.requestPermission)return;
+  const res=JSON.parse(bridge.requestPermission(key));
+  if(res.message)toast(res.message);
+  refreshAndroidStatus(false);
+}
+
+function openAssistantRoleSettings(){
+  if(!bridge)return;
+  bridge.openAssistantSettings();
+}
+
+function refreshKeyStatus(openOnFirstLaunch=false){
+  if(!bridge||!bridge.getGeminiKeyStatus)return;
+  keyState=JSON.parse(bridge.getGeminiKeyStatus());
+  const ready=Boolean(keyState.configured&&keyState.validated);
+  const badge=document.getElementById('keybadge');
+  badge.textContent=ready?'VALIDATED':keyState.configured?'NOT VALIDATED':'REQUIRED';
+  badge.className='pill '+(ready?'ok':keyState.configured?'warn':'bad');
+  document.getElementById('keylabel').textContent=keyState.configured?`${keyState.maskedKey} · ${keyState.storage}`:'Enter your personal Gemini API key';
+  document.getElementById('keyactionsrow').style.display=keyState.configured?'flex':'none';
+  document.getElementById('keymanagebtn').textContent=keyState.configured?'Manage':'Setup Key';
+  ['pill_songs','pill_screen','pill_questions','pill_reminders'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.textContent=ready?'GEMINI':'LOCKED';
+  });
+  if(openOnFirstLaunch&&!ready){openKeySetupModal(true,true);}
+}
+function showKeyFeedback(ok,msg){
+  const el=document.getElementById('keyfeedback');
+  el.style.display='block';
+  el.style.borderColor=ok?'#2f8b67':'#7d333d';
+  el.style.background=ok?'#0d241e':'#281217';
+  el.style.color=ok?'#9ff2cd':'#ffb0b8';
+  el.textContent=msg;
+}
+function switchKeyEditMode(editing){
+  document.getElementById('savedkeybox').style.display=(!editing&&keyState.configured)?'block':'none';
+  document.getElementById('keyeditbox').style.display=(editing||!keyState.configured)?'block':'none';
+  document.getElementById('btncanceledit').style.display=keyState.configured?'inline-block':'none';
+  if(editing){document.getElementById('apikeyinput').value='';}
+}
+function openKeySetupModal(editMode=false,isFirstLaunch=false){
+  refreshKeyStatus(false);
+  document.getElementById('keyfeedback').style.display='none';
+  document.getElementById('savedkeymask').textContent=keyState.maskedKey;
+  document.getElementById('savedkeypill').textContent=(keyState.configured&&keyState.validated)?'ACTIVE':'UNVERIFIED';
+  switchKeyEditMode(editMode||!keyState.configured);
+  document.getElementById('btnskipsetup').style.display=(isFirstLaunch||!(keyState.configured&&keyState.validated))?'inline-block':'none';
+  document.getElementById('btnclosesetup').style.display=isFirstLaunch?'none':'inline-block';
+  document.getElementById('setupmodal').classList.add('show');
+}
+function skipSetupLocalOnly(){closeModal('setupmodal');toast('Local phone controls active · Gemini AI locked until key is validated')}
+function toggleShowKey(){
+  const inp=document.getElementById('apikeyinput');
+  const btn=document.getElementById('showkeybtn');
+  const show=inp.type==='password';
+  inp.type=show?'text':'password';
+  btn.textContent=show?'Hide':'Show';
+}
+function setKeyButtonsBusy(busy){
+  ['btnvalidateinput','btnsaveinput','btnvalidateexisting'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.disabled=busy;
+  });
+}
+function validateTypedKey(saveOnSuccess){
+  if(!bridge)return;
+  const k=document.getElementById('apikeyinput').value.trim();
+  if(!k){showKeyFeedback(false,'Please enter your personal Gemini API key.');return;}
+  setKeyButtonsBusy(true);
+  const reqId='key_'+Date.now();
+  pendingValidations[reqId]=res=>{
+    setKeyButtonsBusy(false);
+    showKeyFeedback(res.ok,res.message);
+    toast(res.message);
+    if(res.ok&&saveOnSuccess){
+      refreshKeyStatus(false);
+      closeModal('setupmodal');
+      addActivity('Configured personal Gemini API key','GEMINI');
+    }
+  };
+  bridge.validateAndSaveGeminiKey(reqId,k,saveOnSuccess);
+}
+function validateSavedKey(){
+  if(!bridge||!bridge.validateStoredGeminiKey)return;
+  setKeyButtonsBusy(true);
+  const reqId='key_'+Date.now();
+  pendingValidations[reqId]=res=>{
+    setKeyButtonsBusy(false);
+    refreshKeyStatus(false);
+    showKeyFeedback(res.ok,res.message);
+    toast(res.message);
+  };
+  bridge.validateStoredGeminiKey(reqId);
+}
+function removeSavedKey(){
+  if(!bridge||!bridge.removeGeminiKey)return;
+  const res=JSON.parse(bridge.removeGeminiKey());
+  refreshKeyStatus(false);
+  switchKeyEditMode(true);
+  showKeyFeedback(false,res.message);
+  toast(res.message);
+  addActivity('Removed Gemini API key','GEMINI');
+}
+function requireValidatedKey(){
+  refreshKeyStatus(false);
+  if(keyState.configured&&keyState.validated)return true;
+  toast('Configure and validate your Gemini API key first');
+  openKeySetupModal(!keyState.configured,false);
+  return false;
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+  document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
+  if(id==='settings')refreshAndroidStatus(false);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
+function updateVoiceHint(){
+  const st=document.getElementById('state').textContent||'STANDBY';
+  const usePhoneSpeech=Boolean(fullStatus&&fullStatus.phoneSpeechEnabled);
+  const hints={
+    STANDBY:usePhoneSpeech?'Tap the orb to speak via Android SpeechRecognizer':'Tap the orb once to start Gemini Live',
+    CONNECTING:'Connecting to Gemini Live…',
+    LISTENING:usePhoneSpeech?'Listening via Android Speech Service…':'Live mic active · Speak naturally',
+    THINKING:'Processing…',
+    SPEAKING:'Speaking · Speak anytime to interrupt',
+    INTERRUPTED:'Interrupted · Listening…',
+    ERROR:'Connection error · Tap orb to retry'
+  };
+  document.getElementById('hint').textContent=hints[st]||hints.STANDBY;
+}
+function setState(st){
+  document.getElementById('state').textContent=st;
+  const top=document.getElementById('topstatus');
+  top.textContent=st==='STANDBY'?'● SYSTEM STANDBY':'● '+st;
+  top.className='status '+(st==='STANDBY'?'':st.toLowerCase());
+  const orb=document.getElementById('orb');
+  orb.className='orb '+(st==='STANDBY'?'':st.toLowerCase());
+  updateVoiceHint();
+  liveActive=(st!=='STANDBY'&&st!=='ERROR');
+  document.getElementById('endlivewrap').style.display=(bridge&&bridge.isLiveSessionActive&&bridge.isLiveSessionActive())?'flex':'none';
+  document.getElementById('micbtn').textContent=(liveActive||speechListening)?'■':'🎙';
+}
+function showReply(src,txt){document.getElementById('replysource').textContent=src;document.getElementById('replytext').textContent=txt;document.getElementById('replycard').style.display='block'}
+function hideReply(){document.getElementById('replycard').style.display='none'}
+function addActivity(label,source,status='Done'){
+  const rowHtml=`<div class="activity-row"><span>${escHtml(label)} <small class="muted">(${escHtml(source)})</small></span><span class="done">${escHtml(status)} · ${escHtml(new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}</span></div>`;
+  const h=document.getElementById('history');if(h.textContent.includes('No completed'))h.innerHTML='';h.insertAdjacentHTML('afterbegin',rowHtml);
+  const r=document.getElementById('recent');if(r.textContent.includes('Your recent'))r.innerHTML='';r.insertAdjacentHTML('afterbegin',rowHtml);
+}
+function clearActivity(){document.getElementById('history').textContent='No completed actions yet.';document.getElementById('recent').textContent='Your recent completed actions will appear here.';toast('Activity cleared')}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+function openTextPromptModal(mode='assistant'){if(!requireValidatedKey())return;promptMode=mode;document.getElementById('promptinput').value='';document.getElementById('promptmodal').classList.add('show')}
+function submitPrompt(){const q=document.getElementById('promptinput').value.trim();if(!q)return;closeModal('promptmodal');handleCommand(q,promptMode)}
+function openBackendModal(){document.getElementById('backendinput').value=bridge?bridge.getBackendUrl():'';document.getElementById('backendmodal').classList.add('show')}
+function saveBackendUrl(){const u=document.getElementById('backendinput').value.trim();if(!u||!bridge)return;const res=JSON.parse(bridge.setBackendUrl(u));document.getElementById('backendlabel').textContent=u;closeModal('backendmodal');toast(res.message)}
+
+function toggleVoiceSession(){
+  if(!bridge){toast('Android native Live engine runs in APK');return}
+  if(liveActive||speechListening){
+    endLive();
+    return;
+  }
+  if(fullStatus&&fullStatus.phoneSpeechEnabled){
+    if(!requireValidatedKey())return;
+    const r=JSON.parse(bridge.startPhoneSpeechRecognition('en-IN'));
+    toast(r.message);
+    if(r.ok){addActivity('Started Phone Speech Recognition','LOCAL');}
+    return;
+  }
+  if(!requireValidatedKey())return;
+  const r=JSON.parse(bridge.startLiveSession());
+  if(r.ok){
+    setState('CONNECTING');
+    addActivity('Started Gemini Live session','LIVE');
+  }else{
+    toast(r.message);
+  }
+}
+
+function endLive(){
+  if(bridge){
+    bridge.stopListening();
+    bridge.endLiveSession();
+    bridge.stopSpeaking();
+  }
+  speechListening=false;
+  setState('STANDBY');
+  addActivity('Stopped active voice session','LIVE');
+  toast('Stopped');
+}
+
+function handleLocalOrGemini(raw){
+  if(fullStatus&&!fullStatus.localCommandsEnabled){
+    toast('Local commands are turned OFF in Settings');
+    return;
+  }
+  handleCommand(raw,'assistant');
+}
+
+function toggleTorch(){
+  torchOn=!torchOn;
+  if(bridge){
+    const r=JSON.parse(bridge.toggleTorch(torchOn));
+    if(!r.ok)torchOn=false;
+    toast(r.message);
+    addActivity(torchOn?'Flashlight ON':'Flashlight OFF','LOCAL',r.ok?'Done':'Restricted');
+  }
+}
+function readBattery(){if(bridge){const r=JSON.parse(bridge.getBatteryInfo());toast(r.statusText||r.message);addActivity('Checked battery','LOCAL',r.ok?'Done':'Restricted')}}
+function readTime(){const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});toast(t);addActivity('Checked time','LOCAL')}
+function runGoodMorning(){
+  const t=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const b=bridge?JSON.parse(bridge.getBatteryInfo()).statusText:'';
+  const msg=`Good morning. Time is ${t}. ${b}`;
+  showReply('ROUTINE',msg);
+  addActivity('Good morning routine','ROUTINE');
+  if(bridge){
+    bridge.recordLearnedPreference('Runs Good morning routine');
+    bridge.speakText(msg,'en-IN');
+    refreshAndroidStatus(false);
+  }
+}
+function openRoutineModal(){document.getElementById('routinemodal').classList.add('show')}
+function saveRoutine(){
+  const n=document.getElementById('rname').value.trim();
+  const tr=document.getElementById('rtrig').value.trim()||n;
+  if(!n)return;
+  const card=document.getElementById('routinescard');
+  const item=document.createElement('div');
+  item.className='item';
+  item.innerHTML=`<div><strong>${escHtml(n)}</strong><small>Voice: "${escHtml(tr)}"</small></div><button class="action" onclick="runGoodMorning()">Run</button>`;
+  card.prepend(item);
+  closeModal('routinemodal');
+  addActivity('Created routine: '+n,'ROUTINE');
+  if(bridge)bridge.recordLearnedPreference('Created routine: '+n);
+}
+function openApproval(type){approvalType=type;document.getElementById('aptitle').textContent=type==='WHATSAPP'?'Approve WhatsApp Draft':type==='CALL'?'Approve Phone Dialer':'Approve Movie Ticket Search';document.getElementById('apsummary').textContent='ZORVEX always requires your confirmation before sensitive actions.';document.getElementById('apfield1').value='';document.getElementById('apfield2').value='';document.getElementById('approvalmodal').classList.add('show')}
+function confirmApproval(){const f1=document.getElementById('apfield1').value.trim();const f2=document.getElementById('apfield2').value.trim();closeModal('approvalmodal');if(!bridge)return;if(approvalType==='WHATSAPP'){const r=JSON.parse(bridge.sendWhatsAppDraft(f1,f2));toast(r.message);addActivity('WhatsApp draft','APPROVAL',r.ok?'Done':'Restricted')}else if(approvalType==='CALL'){const r=JSON.parse(bridge.openDialer(f1));toast(r.message);addActivity('Opened dialer','APPROVAL',r.ok?'Done':'Restricted')}else{handleCommand('Movie ticket options: '+f1+' '+f2,'assistant')}}
+
+function toggleTalkOver(en){if(!bridge)return;const r=JSON.parse(bridge.setTalkOverEnabled(en));toast(r.message);refreshAndroidStatus(false);}
+function toggleWave(en){if(!bridge)return;const r=JSON.parse(bridge.setWaveInterruptEnabled(en));if(!r.ok)document.getElementById('waveint').checked=false;toast(r.message);refreshAndroidStatus(false);}
+function toggleFloatingOrb(en){if(!bridge)return;const r=JSON.parse(bridge.setFloatingOrbEnabled(en));if(!r.ok)document.getElementById('floatorb').checked=false;toast(r.message);refreshAndroidStatus(false);}
+function toggleMissedNotif(en){if(!bridge)return;const r=JSON.parse(bridge.setMissedNotificationsEnabled(en));if(!r.ok)document.getElementById('missednotif').checked=false;toast(r.message);refreshAndroidStatus(false);}
+function toggleWakeWord(en){if(!bridge)return;const r=JSON.parse(bridge.setWakeWordEnabled(en));if(!r.ok)document.getElementById('wakeword').checked=false;toast(r.message);refreshAndroidStatus(false);}
+function toggleLocalCommands(en){if(!bridge)return;const r=JSON.parse(bridge.setLocalCommandsEnabled(en));toast(r.message);refreshAndroidStatus(false);}
+function togglePhoneSpeech(en){if(!bridge)return;const r=JSON.parse(bridge.setPhoneSpeechServiceEnabled(en));if(!r.ok)document.getElementById('speechsvc').checked=false;toast(r.message);refreshAndroidStatus(false);}
+function toggleBackgroundRunning(en){if(!bridge)return;const r=JSON.parse(bridge.setBackgroundRunning(en));if(!r.ok)document.getElementById('bgtoggle').checked=false;toast(r.message);refreshAndroidStatus(false);}
+function toggleLearning(en){if(!bridge)return;const r=JSON.parse(bridge.setLearningEnabled(en));toast(r.message);refreshAndroidStatus(false);}
+
+function checkNotificationSummary(){
+  if(!bridge)return;
+  refreshAndroidStatus(false);
+  if(!fullStatus||!fullStatus.notificationListenerPermitted||!fullStatus.notificationListenerConnected){
+    toast(!fullStatus||!fullStatus.notificationListenerPermitted?'Grant Notification Access first':'Notification Listener not bound yet');
+    return;
+  }
+  const items=JSON.parse(bridge.getMissedNotificationsSummary()||'[]');
+  if(items.length===0){
+    showReply('NOTIFICATIONS','No active notifications right now.');
+    toast('No active notifications');
+  }else{
+    const lines=items.map(n=>`${n.title||n.app}: ${n.preview}`).join('\n');
+    showReply('NOTIFICATIONS',lines);
+    addActivity('Read notification summary ('+items.length+')','LOCAL');
+  }
+}
+
+function showLearned(){
+  if(!bridge)return;
+  const notes=JSON.parse(bridge.getLearnedPreferencesJson()||'[]');
+  document.getElementById('learnedmodaltitle').textContent='What ZORVEX Knows';
+  const body=document.getElementById('learnedmodalbody');
+  if(!notes.length){
+    body.textContent='No learned preferences saved yet. Enable Learning above to save language & routine preferences securely.';
+  }else{
+    body.innerHTML=notes.map(n=>'<div>• '+escHtml(n)+'</div>').join('');
+  }
+  document.getElementById('learnedmodal').classList.add('show');
+}
+
+function forgetLearned(){
+  if(!bridge)return;
+  const r=JSON.parse(bridge.clearLearnedPreferences());
+  toast(r.message);
+  refreshAndroidStatus(false);
+}
+
+function handleCommand(raw,mode='assistant'){
+  if(!bridge){toast('Connect Android native bridge');return}
+  if(!requireValidatedKey())return;
+  setState('THINKING');
+  bridge.askGeminiAsync(String(++pendingReq),raw,mode,'');
+}
+
+window.onAndroidStatusChanged=raw=>{try{applyFullStatus(JSON.parse(raw));}catch(_){}};
+window.onAndroidFeatureMessage=msg=>{if(msg)toast(msg);refreshAndroidStatus(false);};
+window.onAndroidLiveState=st=>setState(st);
+window.onAndroidLiveAudioLevel=lvl=>{document.getElementById('orb').style.setProperty('--orb-energy',String(lvl))};
+window.onAndroidLiveTranscript=(role,txt)=>{if(role==='model'&&txt)showReply('LIVE',txt)};
+window.onAndroidLiveError=err=>{setState('ERROR');showReply('LIVE ERROR',err);toast(err);refreshKeyStatus(false)};
+window.onAndroidSpeechState=st=>{speechListening=(st==='LISTENING');setState(st);};
+window.onAndroidSpeechResult=tr=>{if(tr)showReply('SPEECH',tr);};
+window.onAndroidSpeechError=err=>{speechListening=false;setState('STANDBY');if(err)toast(err);};
+window.onAndroidWaveInterrupt=()=>{setState('INTERRUPTED');setTimeout(()=>setState('LISTENING'),220);toast('Interrupted by wave')};
+window.onAndroidShowApiKeySetup=()=>openKeySetupModal(true,false);
+window.onAndroidKeyValidationResult=raw=>{const d=JSON.parse(raw);const cb=pendingValidations[d.requestId];if(cb){delete pendingValidations[d.requestId];cb(d);}};
+window.onAndroidGeminiResult=raw=>{
+  const d=JSON.parse(raw);
+  setState('STANDBY');
+  if(d.reply)showReply(d.actionType==='LOCAL'?'LOCAL':'GEMINI',d.reply);
+  addActivity(d.actionTitle||'Gemini response',d.actionType==='LOCAL'?'LOCAL':'GEMINI',d.ok?'Done':'Error');
+  if(d.ok&&bridge&&d.reply){bridge.speakText(d.reply,d.language||'en-IN')}else{if(!d.ok&&d.reply)toast(d.reply);refreshKeyStatus(false);}
+};
+</script>
+</body>
+</html>

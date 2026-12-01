@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070a12">
+<title>ZORVEX — Personal AI Assistant</title>
+<style>
+:root{--bg:#070a12;--panel:#101522;--panel2:#141c2d;--cyan:#48e5f2;--blue:#657dff;--purple:#a56bff;--muted:#8792a8;--line:#202b40;--white:#f3f7ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 5%,#17213b 0,#090d18 38%,#05070d 100%);color:var(--white);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.app{max-width:480px;margin:auto;min-height:100vh;padding:22px 18px 100px;position:relative}
+header{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 24px}.brand{font-size:23px;font-weight:800;letter-spacing:4px}.brand span{color:var(--cyan)}.status{font-size:11px;color:var(--cyan);border:1px solid #24515c;background:#0c2029;padding:7px 10px;border-radius:30px}
+.page{display:none}.page.active{display:block}.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}h1{font-size:26px;margin:5px 0 4px}p.sub{color:var(--muted);font-size:13px;margin:0 0 22px}
+.orb-wrap{display:grid;place-items:center;padding:20px 0 10px}.orb{width:190px;height:190px;border-radius:50%;position:relative;background:radial-gradient(circle at 36% 32%,#d2c9ff 0,#9b7cff 8%,#5649c8 26%,#172a70 48%,#081321 68%);box-shadow:0 0 25px #6558ff88,0 0 65px #3b70ff55,inset 0 0 30px #8beaff66;animation:float 4s ease-in-out infinite}.orb:before,.orb:after{content:"";position:absolute;inset:-12px;border:1px solid #6c8dff88;border-radius:50%;transform:rotateX(67deg) rotateZ(-25deg)}.orb:after{inset:-22px;transform:rotateX(70deg) rotateZ(35deg);border-color:#42e9f277}@keyframes float{50%{transform:translateY(-8px);filter:hue-rotate(12deg)}}.standby{text-align:center;color:var(--cyan);font-weight:700;letter-spacing:3px;font-size:12px;margin:10px 0 5px}.hint{text-align:center;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:22px 0}.quick{background:linear-gradient(145deg,#151e31,#0d1320);border:1px solid var(--line);border-radius:16px;padding:14px 5px;text-align:center;color:var(--white);font-size:11px;cursor:pointer}.quick .ico{display:block;font-size:21px;margin-bottom:7px;color:var(--cyan)}
+.card{background:linear-gradient(145deg,#121a2a,#0c111d);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}.card-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:12px}.muted{color:var(--muted);font-size:12px}.activity-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:13px}.done{color:#62e5ad;font-size:11px}.mic{display:block;margin:22px auto 0;width:68px;height:68px;border:1px solid #5deafa;border-radius:50%;background:linear-gradient(145deg,#1a5064,#18265a);color:white;font-size:26px;box-shadow:0 0 28px #40dff455;cursor:pointer}
+.section-title{font-size:11px;color:var(--cyan);letter-spacing:2px;text-transform:uppercase;margin:23px 2px 8px}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line)}.item:first-child{border-top:0}.item strong{font-size:13px;display:block}.item small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.pill{font-size:10px;color:var(--cyan);background:#102a35;border:1px solid #1c4d5a;padding:5px 8px;border-radius:20px;white-space:nowrap}
+button{font:inherit}.action{border:1px solid #28505d;background:#102430;color:var(--cyan);border-radius:12px;padding:10px 13px;font-size:12px;cursor:pointer}.danger{color:#ff8794;border-color:#60313b;background:#28151d}.toggle{appearance:none;width:39px;height:22px;border-radius:20px;background:#354054;position:relative;cursor:pointer;flex-shrink:0}.toggle:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:white;transition:.2s}.toggle:checked{background:#1595a7}.toggle:checked:before{left:20px}
+.bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);display:grid;grid-template-columns:repeat(4,1fr);background:#090e19ee;border-top:1px solid #263148;padding:10px 8px calc(10px + env(safe-area-inset-bottom));backdrop-filter:blur(16px);z-index:5}.nav{border:0;background:none;color:#78849b;font-size:10px;padding:5px;cursor:pointer}.nav b{display:block;font-size:19px;margin-bottom:4px;font-weight:500}.nav.active{color:var(--cyan)}
+.modal{display:none;position:fixed;inset:0;background:#000a;z-index:10;align-items:center;justify-content:center;padding:20px}.modal.show{display:flex}.modalbox{width:min(400px,100%);background:#111a2a;border:1px solid #315064;border-radius:20px;padding:20px}.modalbox input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#080e19;color:white;margin:12px 0}.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#142c39;border:1px solid #2a6975;color:#dffcff;padding:10px 16px;border-radius:30px;font-size:12px;opacity:0;pointer-events:none;transition:.2s;z-index:20}.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand">ZORVEX<span>.</span></div><div class="status">● SYSTEM STANDBY</div></header>
+
+<main>
+<section class="page active" id="home">
+<div class="eyebrow">Personal AI assistant</div><h1>Good evening.</h1><p class="sub">Your assistant is ready when you are.</p>
+<div class="orb-wrap"><div class="orb"></div></div><div class="standby" id="state">STANDBY</div><div class="hint">Tap the mic to talk</div>
+<div class="grid">
+<button class="quick" onclick="toast('Opening Gemini…')"><span class="ico">✧</span>Open Gemini</button>
+<button class="quick" onclick="toast('Torch command requested')"><span class="ico">☼</span>Torch</button>
+<button class="quick" onclick="toast('Battery information is not connected in this demo')"><span class="ico">▰</span>Battery</button>
+<button class="quick" onclick="toast(new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))"><span class="ico">◷</span>Time</button>
+</div>
+<div class="card"><div class="card-head">Recent activity <button class="action" onclick="showPage('activity')">See all</button></div><div class="muted">Your recent completed actions will appear here.</div></div>
+<button class="mic" aria-label="Talk to ZORVEX" onclick="listen()">🎙</button>
+</section>
+
+<section class="page" id="automations">
+<div class="eyebrow">Make things happen</div><h1>Automations</h1><p class="sub">Commands, routines and smart actions.</p>
+<div class="section-title">Routines</div><div class="card">
+<div class="item"><div><strong>☀ Good morning</strong><small>Start your day with a routine</small></div><button class="action" onclick="toast('Good morning routine selected')">Run</button></div>
+<div class="item"><div><strong>＋ Create a routine</strong><small>Build a sequence of actions</small></div><button class="action" onclick="toast('Routine creator coming soon')">Create</button></div>
+</div>
+<div class="section-title">On this phone · Local commands</div><div class="card">
+<div class="item"><div><strong>Volume & sound</strong><small>Change volume, mute or unmute</small></div><span class="pill">LOCAL</span></div>
+<div class="item"><div><strong>Music controls</strong><small>Play, pause and resume music</small></div><span class="pill">LOCAL</span></div>
+<div class="item"><div><strong>Flashlight</strong><small>Turn phone flashlight on or off</small></div><span class="pill">LOCAL</span></div>
+<div class="item"><div><strong>Open apps</strong><small>Open YouTube, Camera and other apps</small></div><span class="pill">LOCAL</span></div>
+<div class="item"><div><strong>Time, date & battery</strong><small>Ask for phone information</small></div><span class="pill">LOCAL</span></div>
+<div class="item"><div><strong>Timers & alarms</strong><small>Create timers and alarms</small></div><span class="pill">LOCAL</span></div>
+<div class="item"><div><strong>Stop / cancel</strong><small>Stop the current action</small></div><span class="pill">LOCAL</span></div>
+</div>
+<div class="section-title">Tasks with your OK</div><div class="card">
+<div class="item"><div><strong>WhatsApp messages</strong><small>Prepare a message; you approve sending</small></div><span class="pill">APPROVAL</span></div>
+<div class="item"><div><strong>Movie tickets</strong><small>Choose options; you approve payment</small></div><span class="pill">APPROVAL</span></div>
+<div class="item"><div><strong>Phone calls</strong><small>Open the dialer; you place the call</small></div><span class="pill">APPROVAL</span></div>
+</div>
+<div class="section-title">With Gemini · Internet required</div><div class="card">
+<div class="item"><div><strong>♫ Songs</strong><small>Ask for music recommendations or playback</small></div><span class="pill">GEMINI</span></div>
+<div class="item"><div><strong>▣ Your screen</strong><small>Ask questions about what is on screen</small></div><span class="pill">GEMINI</span></div>
+<div class="item"><div><strong>✧ Questions</strong><small>Ask general questions</small></div><span class="pill">GEMINI</span></div>
+<div class="item"><div><strong>◷ Reminders</strong><small>Create reminders with your voice</small></div><span class="pill">GEMINI</span></div>
+</div>
+</section>
+
+<section class="page" id="activity">
+<div class="eyebrow">Your assistant history</div><h1>Activity</h1><p class="sub">What was done, not what was said.</p>
+<div class="card"><div class="card-head">Completed actions <button class="action danger" onclick="clearActivity()">Clear</button></div><div id="history" class="muted">No completed actions yet.</div></div>
+<p class="muted">Activity history in this demo is kept only while this page is open.</p>
+</section>
+
+<section class="page" id="settings">
+<div class="eyebrow">Personalize your assistant</div><h1>Settings</h1><p class="sub">Configure how ZORVEX works on your phone.</p>
+<div class="section-title">Gemini</div><div class="card">
+<div class="item"><div><strong>Gemini API key</strong><small id="keylabel">Not configured</small></div><button class="action" onclick="openKey()">Add / Replace</button></div>
+<div class="item"><div><strong>Default assistant</strong><small>Choose your phone's default assistant</small></div><button class="action" onclick="toast('Android assistant settings would open here')">Open</button></div>
+</div>
+<div class="section-title">Conversation</div><div class="card">
+<div class="item"><div><strong>Talk over ZORVEX</strong><small>Allow speaking while ZORVEX responds</small></div><input class="toggle" type="checkbox"></div>
+<div class="item"><div><strong>Wave to interrupt</strong><small>Use a wave gesture to interrupt</small></div><input class="toggle" type="checkbox"></div>
+</div>
+<div class="section-title">Floating orb</div><div class="card"><div class="item"><div><strong>Use ZORVEX over any app</strong><small>Tap to talk · Double tap to type · Drag to move</small></div><input class="toggle" type="checkbox"></div></div>
+<div class="section-title">Notifications</div><div class="card"><div class="item"><div><strong>What did I miss?</strong><small>Summarize missed notifications</small></div><input class="toggle" type="checkbox"></div></div>
+<div class="section-title">Wake word</div><div class="card"><div><strong>Wake word status</strong><small class="muted">Not available in this build</small></div></div>
+<div class="section-title">Local commands</div><div class="card">
+<div class="item"><div><strong>Handle simple commands on this phone</strong><small>Process supported commands locally</small></div><input class="toggle" type="checkbox" checked></div>
+<div class="item"><div><strong>Use the phone's speech service</strong><small>Use Android speech recognition</small></div><input class="toggle" type="checkbox" checked></div>
+</div>
+<div class="section-title">Learning</div><div class="card">
+<div class="item"><div><strong>Learn from how I use ZORVEX</strong><small>Learn preferences from usage</small></div><input class="toggle" type="checkbox"></div>
+<div class="item"><div><strong>What it knows</strong><small>Review learned preferences and notes</small></div><button class="action" onclick="toast('No saved preferences yet')">View</button></div>
+<div class="item"><div><strong>Forget learned preferences</strong><small>Clear saved learning notes</small></div><button class="action danger" onclick="toast('No saved preferences to clear')">Forget</button></div>
+</div>
+<div class="section-title">Permissions</div><div class="card">
+<div class="item"><div><strong>Phone control</strong><small>Permissions for supported phone actions</small></div><button class="action" onclick="toast('Android permissions page would open here')">Manage</button></div>
+<div class="item"><div><strong>Background running</strong><small>Allow ZORVEX to run in background</small></div><button class="action" onclick="toast('Background settings would open here')">Manage</button></div>
+</div>
+<div class="section-title">Privacy & about</div><div class="card">
+<div class="item"><div><strong>What leaves the phone</strong><small>Review data and privacy information</small></div><button class="action" onclick="toast('Privacy information')">View</button></div>
+<div class="item"><div><strong>What ZORVEX remembers</strong><small>Review stored notes</small></div><button class="action" onclick="toast('No saved notes yet')">View</button></div>
+<div class="item"><div><strong>ZORVEX version</strong><small>0.1.0</small></div><span class="pill">ABOUT</span></div>
+</div>
+</section>
+</main>
+</div>
+<nav class="bottom">
+<button class="nav active" data-page="home" onclick="showPage('home')"><b>⌂</b>Home</button>
+<button class="nav" data-page="automations" onclick="showPage('automations')"><b>✧</b>Automations</button>
+<button class="nav" data-page="activity" onclick="showPage('activity')"><b>☷</b>Activity</button>
+<button class="nav" data-page="settings" onclick="showPage('settings')"><b>⚙</b>Settings</button>
+</nav>
+<div class="toast" id="toast"></div>
+<div class="modal" id="keymodal"><div class="modalbox"><h3>Gemini API Key</h3><p class="muted">Demo only: this prototype does not connect to Gemini or securely store API keys.</p><input id="apikey" type="password" placeholder="Paste API key"><div style="display:flex;gap:8px;justify-content:flex-end"><button class="action" onclick="closeKey()">Cancel</button><button class="action" onclick="saveKey()">Save</button></div></div></div>
+<script>
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));window.scrollTo({top:0,behavior:'smooth'})}
+let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200)}
+function listen(){const state=document.getElementById('state');if(!('webkitSpeechRecognition'in window)&&!('SpeechRecognition'in window)){toast('Voice recognition is not supported in this browser');return}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const r=new SR();r.lang='en-IN';r.onstart=()=>state.textContent='LISTENING';r.onend=()=>state.textContent='STANDBY';r.onerror=()=>toast('Could not hear that. Try again.');r.onresult=e=>{const phrase=e.results[0][0].transcript;toast('Heard: '+phrase);addActivity('Voice command: '+phrase)};r.start()}
+function addActivity(label){const h=document.getElementById('history');if(h.textContent.includes('No completed'))h.textContent='';const row=document.createElement('div');row.className='activity-row';const left=document.createElement('span');left.textContent=label;const right=document.createElement('span');right.className='done';right.textContent='Done · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});row.append(left,right);h.prepend(row)}
+function clearActivity(){document.getElementById('history').textContent='No completed actions yet.';toast('Activity cleared')}
+function openKey(){document.getElementById('keymodal').classList.add('show')}function closeKey(){document.getElementById('keymodal').classList.remove('show')}function saveKey(){const v=document.getElementById('apikey').value;if(!v){toast('Enter an API key first');return}document.getElementById('keylabel').textContent='Key entered (demo only)';document.getElementById('apikey').value='';closeKey();toast('Demo setting updated')}
+</script>
+</body>
+</html>

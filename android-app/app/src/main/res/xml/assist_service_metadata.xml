@@ -1,0 +1,4 @@
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="com.zorvex.assistant.service.ZorvexAssistSessionService"
+    android:recognitionService="android.speech.RecognitionService"
+    android:supportsAssist="true" />

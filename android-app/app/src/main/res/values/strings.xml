@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">ZORVEX</string>
+    <string name="notification_listener_label">ZORVEX Missed Notifications</string>
+    <string name="foreground_channel_name">ZORVEX Assistant Service</string>
+    <string name="foreground_notification_title">ZORVEX Active</string>
+    <string name="foreground_notification_text">Ready for voice commands and local phone actions</string>
+</resources>
